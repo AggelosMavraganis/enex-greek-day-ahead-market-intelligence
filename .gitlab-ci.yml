@@ -1,0 +1,27 @@
+stages:
+  - deploy
+
+deploy_airflow_dags:
+  stage: deploy
+  tags:
+    - airflow
+    - deploy
+
+  image: alpine:latest
+
+  before_script:
+    - apk add --no-cache openssh rsync
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - cp "$SSH_PRIVATE_KEY" ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H $VM_HOST >> ~/.ssh/known_hosts
+
+  script:
+    - rsync -avzn --delete
+      dags/
+      $VM_USER@$VM_HOST:/home/project/airflow/dags/
+
+  rules:
+    - changes:
+        - dags/**/*
